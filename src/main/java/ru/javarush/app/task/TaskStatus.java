@@ -1,4 +1,9 @@
 package ru.javarush.app.task;
 
-public enum Status {
+public enum TaskStatus {
+    NEW,
+    IN_Progress,
+    ON_HOLD,
+    COMPLETED,
+    CANCELLED,
 }

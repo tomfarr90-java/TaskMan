@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 @Valid
-public record TaskDTO(
+public record TaskRequestDTO(
         @NotBlank(message = "Название задачи не может быть пустым")
         @Size(max = 100, message = "Название не должно превышать 100 символов")
         String title,
