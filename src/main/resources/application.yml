@@ -1,6 +1,9 @@
 spring:
   config:
     import: optional:file:.env[.properties]
+  jackson:
+    mapper:
+      accept-case-insensitive-enums: true
 
   datasource:
     url:  jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
@@ -21,3 +24,4 @@ spring:
     enabled: true
     locations: classpath:db/migration
     baseline-on-migrate: true
+

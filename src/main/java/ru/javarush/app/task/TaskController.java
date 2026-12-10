@@ -18,8 +18,7 @@ public class TaskController {
 
     @PostMapping
     public ResponseEntity<TaskResponseDTO> createTask(@Valid @RequestBody TaskRequestDTO requestDTO) {
-        TaskResponseDTO responseDTO = taskService.addTask(requestDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(responseDTO);
+        return ResponseEntity.status(HttpStatus.CREATED).body(taskService.addTask(requestDTO));
     }
 
     @GetMapping
@@ -34,14 +33,12 @@ public class TaskController {
 
     @PutMapping("/{id}")
     public ResponseEntity<TaskResponseDTO> updateTask(@PathVariable Long id, @Valid @RequestBody TaskRequestDTO requestDTO) {
-        TaskResponseDTO responseDTO = taskService.updateTask(id,requestDTO);
-        return ResponseEntity.ok(responseDTO);
+        return ResponseEntity.ok(taskService.updateTask(id, requestDTO));
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<TaskResponseDTO> updateTaskStatus(@PathVariable Long id, @RequestParam TaskStatus status) {
-            TaskResponseDTO responseDTO = taskService.updateTaskStatus(id,status);
-        return ResponseEntity.ok(responseDTO);
+    public ResponseEntity<TaskResponseDTO> updateTaskStatus(@PathVariable Long id, @Valid @RequestBody TaskStatusUpdateDto statusDto) {
+        return ResponseEntity.ok(taskService.updateTaskStatus(id, statusDto.status()));
     }
 
     @DeleteMapping("/{id}")

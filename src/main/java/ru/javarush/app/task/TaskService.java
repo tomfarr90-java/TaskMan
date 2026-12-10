@@ -42,15 +42,15 @@ public class TaskService {
     }
 
     @Transactional
-    public TaskResponseDTO updateTaskStatus(Long id, TaskStatus status) {
+    public TaskResponseDTO updateTaskStatus(Long id, TaskStatus newStatus) {
         Task task = taskRepository.findById(id).
                 orElseThrow(() -> new TaskNotFoundException("Задача с id: " + id + " не найдена"));
 
-        if (!task.getStatus().canTransitionTo(status)) {
-            throw new InvalidTaskStatusException("Нельзя перевести задачу из статуса " + task.getStatus() + " в " + status);
+        if (!task.getStatus().canTransitionTo(newStatus)) {
+            throw new InvalidTaskStatusException("Нельзя перевести задачу из статуса " + task.getStatus() + " в " + newStatus);
         }
 
-        task.setStatus(status);
+        task.setStatus(newStatus);
         Task savedTask = taskRepository.save(task);
         return taskMapper.toResponseDto(savedTask);
     }

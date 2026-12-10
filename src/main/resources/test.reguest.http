@@ -36,7 +36,7 @@ Content-Type: application/json
 
 ####
 
-PATCH http://localhost:8080/api/tasks/6/status?status=ON_HOLD
+PATCH http://localhost:8080/api/tasks/7/status?status=null
 
 ####
 
