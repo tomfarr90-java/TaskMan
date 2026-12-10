@@ -23,4 +23,10 @@ public class TaskMapper {
         return task;
     }
 
+    public void updateEntityFromDto(TaskRequestDTO requestDto, Task task) {
+        task.setTitle(requestDto.title());
+        task.setDescription(requestDto.description());
+        task.setDueDate(requestDto.dueDate());
+    }
+
 }

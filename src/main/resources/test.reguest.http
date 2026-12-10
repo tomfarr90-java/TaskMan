@@ -1,0 +1,47 @@
+GET http://localhost:8080/api/tasks
+
+####
+
+GET http://localhost:8080/api/tasks?status=IN_PROGRESS
+
+####
+GET http://localhost:8080/api/tasks?status=NEW
+
+
+GET http://localhost:8080/api/tasks/999
+
+###
+
+POST http://localhost:8080/api/tasks
+Content-Type: application/json
+
+{
+  "title": "Шестая срочная задача",
+  "description": "",
+  "dueDate": "2026-12-13",
+  "status": "NEW"
+}
+
+####
+
+PUT http://localhost:8080/api/tasks/6
+Content-Type: application/json
+
+{
+  "title": "Не ОЧЕНЬ СРОЧНАЯ ЗАДАЧА",
+  "description": "ошибочка",
+  "dueDate": "2026-12-20",
+  "status": "on_hold"
+}
+
+####
+
+PATCH http://localhost:8080/api/tasks/6/status?status=ON_HOLD
+
+####
+
+DELETE http://localhost:8080/api/tasks/6
+
+
+
+

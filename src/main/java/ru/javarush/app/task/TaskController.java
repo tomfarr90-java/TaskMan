@@ -6,7 +6,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/tasks")
@@ -24,8 +23,8 @@ public class TaskController {
     }
 
     @GetMapping
-    public ResponseEntity<List<TaskResponseDTO>> getAllTasks() {
-        return ResponseEntity.ok(taskService.getAllTasks());
+    public ResponseEntity<List<TaskResponseDTO>> getAllTasks(@RequestParam(required = false) TaskStatus status) {
+        return ResponseEntity.ok(taskService.getAllTasks(status));
     }
 
     @GetMapping("/{id}")
@@ -34,9 +33,15 @@ public class TaskController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<TaskResponseDTO> updateTask(@Valid @RequestBody TaskRequestDTO requestDTO) {
-        TaskResponseDTO responseDTO = taskService.updateTask();
-        return ResponseEntity.ok()
+    public ResponseEntity<TaskResponseDTO> updateTask(@PathVariable Long id, @Valid @RequestBody TaskRequestDTO requestDTO) {
+        TaskResponseDTO responseDTO = taskService.updateTask(id,requestDTO);
+        return ResponseEntity.ok(responseDTO);
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<TaskResponseDTO> updateTaskStatus(@PathVariable Long id, @RequestParam TaskStatus status) {
+            TaskResponseDTO responseDTO = taskService.updateTaskStatus(id,status);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")

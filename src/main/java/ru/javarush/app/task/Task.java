@@ -10,12 +10,13 @@ public class Task {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(nullable = false, length = 100)
     private String title;
-    @Column(nullable = false, length = 1000)
+    @Column(length = 1000)
     private String description;
     @Column(nullable = false)
     private LocalDate dueDate;
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TaskStatus status;
 

@@ -2,10 +2,10 @@ package ru.javarush.app.task;
 
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
-import ru.javarush.app.common.TaskNotFoundException;
+import ru.javarush.app.common.exception.InvalidTaskStatusException;
+import ru.javarush.app.common.exception.TaskNotFoundException;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class TaskService {
@@ -18,8 +18,9 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public List<TaskResponseDTO> getAllTasks() {
-        return taskRepository.findAll().stream().map(taskMapper::toResponseDto).toList();
+    public List<TaskResponseDTO> getAllTasks(TaskStatus status) {
+        List<Task> tasks = (status != null) ?  taskRepository.findByStatus(status) : taskRepository.findAll();
+        return tasks.stream().map(taskMapper::toResponseDto).toList();
     }
 
     @Transactional
@@ -31,23 +32,41 @@ public class TaskService {
     }
 
     @Transactional
-    public TaskResponseDTO updateTask(Long id) {
-       Optional<Task> task = taskRepository.findById(id).orElseThrow(()->new TaskNotFoundException("Task not found with id: " + id));
-        return taskRepository.save(task);
+    public TaskResponseDTO updateTask(Long id, TaskRequestDTO taskRequest) {
+        Task updatedTask = taskRepository.findById(id)
+                .orElseThrow(() -> new TaskNotFoundException("Задача с id: " + id + " не найдена"));
+
+        taskMapper.updateEntityFromDto(taskRequest, updatedTask);
+        Task savedTask = taskRepository.save(updatedTask);
+        return taskMapper.toResponseDto(savedTask);
+    }
+
+    @Transactional
+    public TaskResponseDTO updateTaskStatus(Long id, TaskStatus status) {
+        Task task = taskRepository.findById(id).
+                orElseThrow(() -> new TaskNotFoundException("Задача с id: " + id + " не найдена"));
+
+        if (!task.getStatus().canTransitionTo(status)) {
+            throw new InvalidTaskStatusException("Нельзя перевести задачу из статуса " + task.getStatus() + " в " + status);
+        }
+
+        task.setStatus(status);
+        Task savedTask = taskRepository.save(task);
+        return taskMapper.toResponseDto(savedTask);
     }
 
     @Transactional
     public void deleteTask(Long id) {
-      if (!taskRepository.existsById(id)) {
-          throw new  TaskNotFoundException("Task with id " + id + " not found");
-      }
-      taskRepository.deleteById(id);
+        if (!taskRepository.existsById(id)) {
+            throw new TaskNotFoundException("Задача с id: " + id + " не найдена");
+        }
+        taskRepository.deleteById(id);
     }
 
     @Transactional(readOnly = true)
     public TaskResponseDTO getTaskById(Long id) {
         return taskRepository.findById(id)
                 .map(taskMapper::toResponseDto)
-                .orElseThrow(() -> new TaskNotFoundException("Task not found with id: " + id));
+                .orElseThrow(() -> new TaskNotFoundException("Задача с id: " + id + " не найдена"));
     }
 }

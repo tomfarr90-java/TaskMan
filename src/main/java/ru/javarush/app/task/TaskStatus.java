@@ -1,9 +1,15 @@
 package ru.javarush.app.task;
 
 public enum TaskStatus {
-    NEW,
-    IN_Progress,
-    ON_HOLD,
-    COMPLETED,
-    CANCELLED,
+    NEW, IN_PROGRESS, ON_HOLD, COMPLETED, CANCELLED;
+
+    public boolean canTransitionTo(TaskStatus newStatus) {
+        return switch (this) {
+            case NEW ->
+                    newStatus == IN_PROGRESS || newStatus == COMPLETED || newStatus == ON_HOLD || newStatus == CANCELLED;
+            case IN_PROGRESS -> newStatus == ON_HOLD || newStatus == COMPLETED || newStatus == CANCELLED;
+            case ON_HOLD -> newStatus == IN_PROGRESS || newStatus == COMPLETED;
+            case COMPLETED, CANCELLED -> false;
+        };
+    }
 }

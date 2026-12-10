@@ -2,7 +2,7 @@ package ru.javarush.app.user;
 
 import jakarta.persistence.*;
 
-@Entity
+//@Entity
 @Table(name = "users")
 public class User {
     @Id
