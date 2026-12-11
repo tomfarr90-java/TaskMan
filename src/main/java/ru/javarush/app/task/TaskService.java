@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import ru.javarush.app.common.exception.InvalidTaskStatusException;
 import ru.javarush.app.common.exception.TaskNotFoundException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -19,7 +20,7 @@ public class TaskService {
 
     @Transactional(readOnly = true)
     public List<TaskResponseDTO> getAllTasks(TaskStatus status) {
-        List<Task> tasks = (status != null) ?  taskRepository.findByStatus(status) : taskRepository.findAll();
+        List<Task> tasks = (status != null) ? taskRepository.findByStatus(status) : taskRepository.findAll();
         return tasks.stream().map(taskMapper::toResponseDto).toList();
     }
 
@@ -36,6 +37,10 @@ public class TaskService {
         Task updatedTask = taskRepository.findById(id)
                 .orElseThrow(() -> new TaskNotFoundException("Задача с id: " + id + " не найдена"));
 
+        if (updatedTask.getStatus() == TaskStatus.COMPLETED || updatedTask.getStatus() == TaskStatus.CANCELLED) {
+            throw new InvalidTaskStatusException("Нельзя редактировать задачу в статусе " + updatedTask.getStatus());
+        }
+
         taskMapper.updateEntityFromDto(taskRequest, updatedTask);
         Task savedTask = taskRepository.save(updatedTask);
         return taskMapper.toResponseDto(savedTask);
@@ -48,6 +53,9 @@ public class TaskService {
 
         if (!task.getStatus().canTransitionTo(newStatus)) {
             throw new InvalidTaskStatusException("Нельзя перевести задачу из статуса " + task.getStatus() + " в " + newStatus);
+        }
+        if (newStatus == TaskStatus.COMPLETED) {
+            task.setCompletedAt(LocalDateTime.now());
         }
 
         task.setStatus(newStatus);

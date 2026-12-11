@@ -1,13 +1,17 @@
 package ru.javarush.app.common.exception;
 
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -34,11 +38,24 @@ public class GlobalExceptionHandler {
         return new ErrorResponseDto(400, errorMessage, LocalDateTime.now());
     }
 
-//    @ExceptionHandler
-//    @ResponseStatus(HttpStatus.BAD_REQUEST)
-//    public ErrorResponseDto handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException ex) {
-//        String errorMessage = ex.getMessage();
-//        return new ErrorResponseDto(400, )
-//    }
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponseDto handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException ex) {
+        String errorMessage = "Некорректное значение '" + ex.getValue() + "' для параметра '" + ex.getName() + "'";
+        return new ErrorResponseDto(400, errorMessage, LocalDateTime.now() );
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponseDto handleHttpMessageNotReadableException(HttpMessageNotReadableException ex) {
+        String message = "Некорректный формат запроса или недопустимое значение поля";
+        if (ex.getCause() instanceof InvalidFormatException ifx) {
+            if (ifx.getTargetType() != null && ifx.getTargetType().isEnum()) {
+                message = "Недопустимое значение: '" + ifx.getValue() + "'. Доступные значения: " +
+                        Arrays.toString(ifx.getTargetType().getEnumConstants());
+            }
+        }
+        return new ErrorResponseDto(400, message, LocalDateTime.now());
+    }
 
 }

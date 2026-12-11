@@ -1,8 +1,9 @@
 package ru.javarush.app.task;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.UpdateTimestamp;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "tasks")
@@ -15,10 +16,13 @@ public class Task {
     @Column(length = 1000)
     private String description;
     @Column(nullable = false)
-    private LocalDate dueDate;
+    private LocalDateTime dueDate;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TaskStatus status;
+    @UpdateTimestamp
+    private LocalDateTime updatedAt;
+    private LocalDateTime completedAt;
 
     public Task() {
     }
@@ -47,11 +51,11 @@ public class Task {
         this.description = description;
     }
 
-    public LocalDate getDueDate() {
+    public LocalDateTime getDueDate() {
         return dueDate;
     }
 
-    public void setDueDate(LocalDate dueDate) {
+    public void setDueDate(LocalDateTime dueDate) {
         this.dueDate = dueDate;
     }
 
@@ -61,5 +65,21 @@ public class Task {
 
     public void setStatus(TaskStatus status) {
         this.status = status;
+    }
+
+    public LocalDateTime getCompletedAt() {
+        return completedAt;
+    }
+
+    public void setCompletedAt(LocalDateTime completedAt) {
+        this.completedAt = completedAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }
