@@ -21,28 +21,31 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(TaskNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ErrorResponseDto handleTaskNotFoundException(TaskNotFoundException ex) {
-        return new ErrorResponseDto(404, ex.getMessage(), LocalDateTime.now());
+        return new ErrorResponseDto(HttpStatus.NOT_FOUND.value(), ex.getMessage(), LocalDateTime.now());
     }
 
     @ExceptionHandler(InvalidTaskStatusException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponseDto handleInvalidTaskStatusException(InvalidTaskStatusException ex) {
-        return new ErrorResponseDto(400, ex.getMessage(), LocalDateTime.now());
+        return new ErrorResponseDto(HttpStatus.BAD_REQUEST.value(), ex.getMessage(), LocalDateTime.now());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponseDto handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
         List<FieldError> fieldErrors = ex.getBindingResult().getFieldErrors();
-        String errorMessage = fieldErrors.stream().map(FieldError::getDefaultMessage).collect(Collectors.joining("; "));
-        return new ErrorResponseDto(400, errorMessage, LocalDateTime.now());
+        String errorMessage = fieldErrors
+                .stream()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .collect(Collectors.joining("; "));
+        return new ErrorResponseDto(HttpStatus.BAD_REQUEST.value(), errorMessage, LocalDateTime.now());
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponseDto handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException ex) {
         String errorMessage = "Некорректное значение '" + ex.getValue() + "' для параметра '" + ex.getName() + "'";
-        return new ErrorResponseDto(400, errorMessage, LocalDateTime.now() );
+        return new ErrorResponseDto(HttpStatus.BAD_REQUEST.value(), errorMessage, LocalDateTime.now() );
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -55,7 +58,13 @@ public class GlobalExceptionHandler {
                         Arrays.toString(ifx.getTargetType().getEnumConstants());
             }
         }
-        return new ErrorResponseDto(400, message, LocalDateTime.now());
+        return new ErrorResponseDto(HttpStatus.BAD_REQUEST.value(), message, LocalDateTime.now());
+    }
+
+    @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public ErrorResponseDto handleException(Exception ex) {
+        return new ErrorResponseDto(HttpStatus.INTERNAL_SERVER_ERROR.value(), "Внутренняя ошибка сервера", LocalDateTime.now());
     }
 
 }

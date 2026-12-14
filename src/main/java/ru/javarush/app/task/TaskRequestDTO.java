@@ -4,17 +4,17 @@ import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 
 public record TaskRequestDTO(
         @NotBlank(message = "Название задачи не может быть пустым")
         @Size(max = 100, message = "Название не должно превышать 100 символов")
         String title,
-        @Size(max = 1000, message = "Описание слишком длинное, превышает 1000 символов")
+        @Size(max = 255, message = "Описание слишком длинное, превышает 255 символов")
         String description,
         @FutureOrPresent(message = "Дедлайн не может быть в прошлом")
-        LocalDateTime dueDate
+        LocalDate dueDate
 ) {
     public TaskRequestDTO {
         if (title != null) {

@@ -17,9 +17,9 @@ POST http://localhost:8080/api/tasks
 Content-Type: application/json
 
 {
-  "title": "                                     задача    ",
-  "description": "                                                                           задача то новая",
-  "dueDate": "2026-12-15"
+  "title": "asda",
+  "description": "",
+  "dueDate": "2026-12-15T00:00"
 }
 
 ####

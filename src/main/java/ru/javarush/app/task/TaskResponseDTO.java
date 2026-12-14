@@ -1,5 +1,5 @@
 package ru.javarush.app.task;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
-public record TaskResponseDTO(Long id, String title, String description, LocalDateTime dueDate, TaskStatus status) { }
+public record TaskResponseDTO(Long id, String title, String description, LocalDate dueDate, TaskStatus status) { }
