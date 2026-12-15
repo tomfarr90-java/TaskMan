@@ -11,7 +11,7 @@ public record TaskRequestDTO(
         @NotBlank(message = "Название задачи не может быть пустым")
         @Size(max = 100, message = "Название не должно превышать 100 символов")
         String title,
-        @Size(max = 255, message = "Описание слишком длинное, превышает 255 символов")
+        @Size(max = 255, message = "Описание не должно превышать 255 символов")
         String description,
         @FutureOrPresent(message = "Дедлайн не может быть в прошлом")
         LocalDate dueDate
