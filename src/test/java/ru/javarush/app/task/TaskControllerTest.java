@@ -168,7 +168,7 @@ class TaskControllerTest {
     }
 
     @Test
-    void shouldThrowTaskNotFoundExceptionWhenTaskNotFound() throws Exception {
+    void shouldThrowTaskNotFoundExceptionWhenTaskNotExist() throws Exception {
         Long taskId = 999L;
 
         when(taskService.getTaskById(taskId)).thenThrow(new TaskNotFoundException("Задача с id: " + taskId + " не найдена"));
@@ -268,10 +268,6 @@ class TaskControllerTest {
     }
 
     @Test
-    void updateTaskStatus() {
-    }
-
-    @Test
     void shouldDeleteTaskById() throws Exception {
         Long taskId = 1L;
         mockMvc.perform(delete("/api/tasks/{id}", taskId))
@@ -290,5 +286,26 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.message").value("Задача с id: " + taskId + " не найдена"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
         verify(taskService).deleteTask(taskId);
+    }
+
+    @Test
+    void shouldUpdateTaskStatus() throws Exception {
+        Long taskId = 1L;
+        TaskStatusUpdateDto updatedStatus = new TaskStatusUpdateDto(TaskStatus.ON_HOLD);
+        TaskResponseDTO responseDTO = new TaskResponseDTO(taskId,"Задача","описание",LocalDate.now().plusDays(5),updatedStatus.status());
+
+        when(taskService.updateTaskStatus(taskId,updatedStatus.status())).thenReturn(responseDTO);
+
+        mockMvc.perform(patch("/api/tasks/{id}/status",taskId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(updatedStatus)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").value(taskId))
+                .andExpect(jsonPath("$.title").value("Задача"))
+                .andExpect(jsonPath("$.description").value("описание"))
+                .andExpect(jsonPath("$.dueDate").value(LocalDate.now().plusDays(                                                5).toString()))
+                .andExpect(jsonPath("$.status").value(updatedStatus.status().name()));
+        verify(taskService.updateTaskStatus(taskId,updatedStatus.status()));
     }
 }
