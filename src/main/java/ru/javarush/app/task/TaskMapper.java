@@ -11,7 +11,10 @@ public class TaskMapper {
                 task.getTitle(),
                 task.getDescription(),
                 task.getDueDate(),
-                task.getStatus()
+                task.getStatus(),
+                task.isOverdue(),
+                task.getCreatedAt(),
+                task.getCompletedAt()
         );
     }
 
@@ -28,5 +31,4 @@ public class TaskMapper {
         task.setDescription(requestDto.description());
         task.setDueDate(requestDto.dueDate());
     }
-
 }

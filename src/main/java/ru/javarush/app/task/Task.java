@@ -1,7 +1,9 @@
 package ru.javarush.app.task;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import ru.javarush.app.common.exception.InvalidTaskStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -14,15 +16,19 @@ public class Task {
     private Long id;
     @Column(nullable = false, length = 100)
     private String title;
-    @Column(length = 1000)
     private String description;
     @Column(name = "due_date", nullable = false)
     private LocalDate dueDate;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private TaskStatus status;
+    private TaskStatus status = TaskStatus.NEW;
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
     @UpdateTimestamp
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+    @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
     public Task() {
@@ -30,10 +36,6 @@ public class Task {
 
     public Long getId() {
         return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
     }
 
     public String getTitle() {
@@ -64,24 +66,43 @@ public class Task {
         return status;
     }
 
-    public void setStatus(TaskStatus status) {
-        this.status = status;
-    }
-
     public LocalDateTime getCompletedAt() {
         return completedAt;
-    }
-
-    public void setCompletedAt(LocalDateTime completedAt) {
-        this.completedAt = completedAt;
     }
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
     }
 
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
     }
 
+    public void validateEditable() {
+        if (!this.status.isEditable()) {
+            throw InvalidTaskStatusException.cannotEdit(this.status);
+        }
+    }
+
+    public void changeStatus(TaskStatus newStatus) {
+        if (!this.status.canTransitionTo(newStatus)) {
+            throw InvalidTaskStatusException.cannotTransition(this.status, newStatus);
+        }
+
+        if (newStatus == TaskStatus.COMPLETED) {
+            this.completedAt = LocalDateTime.now();
+        }
+
+        this.status = newStatus;
+    }
+
+    public boolean isOverdue() {
+        return !this.status.isFinal() && this.dueDate != null && this.dueDate.isBefore(LocalDate.now());
+    }
+
+    public void validateDeletable() {
+        if (!this.status.isDeletable()) {
+            throw InvalidTaskStatusException.cannotDelete(this.status);
+        }
+    }
 }

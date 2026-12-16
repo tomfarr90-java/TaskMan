@@ -2,6 +2,7 @@ package ru.javarush.app.task;
 
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
@@ -14,6 +15,7 @@ public record TaskRequestDTO(
         @Size(max = 255, message = "Описание не должно превышать 255 символов")
         String description,
         @FutureOrPresent(message = "Дедлайн не может быть в прошлом")
+        @NotNull(message = "Дедлайн обязателен для заполнения")
         LocalDate dueDate
 ) {
     public TaskRequestDTO {
