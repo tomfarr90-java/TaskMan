@@ -10,6 +10,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -21,6 +24,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -58,7 +62,7 @@ class TaskControllerTest {
     void shouldCreateTask() throws Exception {
         LocalDate dueDate = LocalDate.now().plusDays(5);
         TaskRequestDTO requestDTO = new TaskRequestDTO("Задача 1", "Описание", dueDate);
-        TaskResponseDTO responseDTO = new TaskResponseDTO(1L, "Задача 1", "Описание", dueDate, TaskStatus.NEW, false, LocalDateTime.now(), null);
+        TaskResponseDTO responseDTO = new TaskResponseDTO(1L, "Задача 1", "Описание", dueDate, TaskStatus.NEW, false, LocalDateTime.of(2026, 1, 1, 12, 0), null);
 
         when(taskService.addTask(requestDTO)).thenReturn(responseDTO);
 
@@ -92,58 +96,96 @@ class TaskControllerTest {
         verifyNoInteractions(taskService);
     }
 
-
     @Test
     void shouldReturnAllTasks() throws Exception {
-
         List<TaskResponseDTO> list = List.of(
-                new TaskResponseDTO(1L, "Задача 1", "1-ая задача", LocalDate.of(2026, 12, 15), TaskStatus.NEW,  false, LocalDateTime.now(), null),
-                new TaskResponseDTO(2L, "Задача 2", null, LocalDate.of(2026, 12, 17), TaskStatus.IN_PROGRESS,false,LocalDateTime.now(),null));
+                new TaskResponseDTO(
+                        1L, "Задача 1", "1-ая задача", LocalDate.of(2026, 12, 20), TaskStatus.NEW, false, LocalDateTime.of(2026, 12, 16, 10, 0), null),
+                new TaskResponseDTO(
+                        2L, "Задача 2", null, LocalDate.of(2026, 12, 20), TaskStatus.IN_PROGRESS, false, LocalDateTime.of(2026, 12, 16, 10, 0), null));
+        Page<TaskResponseDTO> page = new PageImpl<>(list);
 
-        when(taskService.getAllTasks(null)).thenReturn(list);
+        when(taskService.getAllTasks(isNull(), isNull(), isNull(), any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/api/tasks"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.size()").value(list.size()))
-                .andExpect(jsonPath("$[0].id").value(1L))
-                .andExpect(jsonPath("$[0].title").value("Задача 1"))
-                .andExpect(jsonPath("$[0].description").value("1-ая задача"))
-                .andExpect(jsonPath("$[0].dueDate").value("2026-12-15"))
-                .andExpect(jsonPath("$[0].status").value("NEW"))
+                .andExpect(jsonPath("$.content.length()").value(list.size()))
+                .andExpect(jsonPath("$.content[0].id").value(1L))
+                .andExpect(jsonPath("$.content[0].title").value("Задача 1"))
+                .andExpect(jsonPath("$.content[0].description").value("1-ая задача"))
+                .andExpect(jsonPath("$.content[0].dueDate").value(LocalDate.of(2026, 12, 20).toString()))
+                .andExpect(jsonPath("$.content[0].status").value(TaskStatus.NEW.name()))
+                .andExpect(jsonPath("$.content[0].overdue").value(false))
+                .andExpect(jsonPath("$.content[0].createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.content[0].completedAt").value(nullValue()))
 
-                .andExpect(jsonPath("$[1].id").value(2L))
-                .andExpect(jsonPath("$[1].title").value("Задача 2"))
-                .andExpect(jsonPath("$[1].description").value(nullValue()))
-                .andExpect(jsonPath("$[1].dueDate").value("2026-12-17"))
-                .andExpect(jsonPath("$[1].status").value("IN_PROGRESS"));
-        verify(taskService).getAllTasks(null);
+                .andExpect(jsonPath("$.content[1].id").value(2L))
+                .andExpect(jsonPath("$.content[1].title").value("Задача 2"))
+                .andExpect(jsonPath("$.content[1].description").value(nullValue()))
+                .andExpect(jsonPath("$.content[1].dueDate").value(LocalDate.of(2026, 12, 20).toString()))
+                .andExpect(jsonPath("$.content[1].status").value(TaskStatus.IN_PROGRESS.name()))
+                .andExpect(jsonPath("$.content[1].overdue").value(false))
+                .andExpect(jsonPath("$.content[1].createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.content[1].completedAt").value(nullValue()));
+        verify(taskService).getAllTasks(isNull(), isNull(), isNull(), any(Pageable.class));
     }
 
-    @Disabled
     @Test
     void shouldReturnAllTasksByStatus() throws Exception {
         TaskStatus status = TaskStatus.NEW;
-
         List<TaskResponseDTO> list = List.of(
-                new TaskResponseDTO(1L, "Задача 1", "1-ая задача", LocalDate.of(2026, 12, 15), status));
+                new TaskResponseDTO(
+                        1L, "Задача 1", "1-ая задача", LocalDate.of(2026, 12, 20), status, false, LocalDateTime.of(2026, 12, 12, 10, 0), null));
+        Page<TaskResponseDTO> page = new PageImpl<>(list);
 
-        when(taskService.getAllTasks(status)).thenReturn(list);
+        when(taskService.getAllTasks(eq(status), isNull(), isNull(), any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/api/tasks")
                         .param("status", status.name()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.size()").value(list.size()))
-                .andExpect(jsonPath("$[0].id").value(1L))
-                .andExpect(jsonPath("$[0].title").value("Задача 1"))
-                .andExpect(jsonPath("$[0].description").value("1-ая задача"))
-                .andExpect(jsonPath("$[0].dueDate").value("2026-12-15"))
-                .andExpect(jsonPath("$[0].status").value(status.name()));
-        verify(taskService).getAllTasks(status);
+                .andExpect(jsonPath("$.content.length()").value(list.size()))
+                .andExpect(jsonPath("$.content[0].id").value(1L))
+                .andExpect(jsonPath("$.content[0].title").value("Задача 1"))
+                .andExpect(jsonPath("$.content[0].description").value("1-ая задача"))
+                .andExpect(jsonPath("$.content[0].dueDate").value(LocalDate.of(2026, 12, 20).toString()))
+                .andExpect(jsonPath("$.content[0].status").value(TaskStatus.NEW.name()))
+                .andExpect(jsonPath("$.content[0].overdue").value(false))
+                .andExpect(jsonPath("$.content[0].createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.content[0].completedAt").value(nullValue()));
+        verify(taskService).getAllTasks(eq(status), isNull(), isNull(), any(Pageable.class));
     }
 
-    @Disabled
+    @Test
+    void shouldReturnAllTasksByDueDateRange() throws Exception {
+        LocalDate from = LocalDate.of(2026, 12, 17);
+        LocalDate to = LocalDate.of(2026, 12, 31);
+
+        List<TaskResponseDTO> list = List.of(
+                new TaskResponseDTO(
+                        1L, "Задача 1", "1-ая задача", LocalDate.of(2026, 12, 18), TaskStatus.NEW, false, LocalDateTime.of(2026, 12, 16, 10, 0), null),
+                new TaskResponseDTO(
+                        2L, "Задача 2", null, LocalDate.of(2027, 1, 30), TaskStatus.IN_PROGRESS, false, LocalDateTime.of(2026, 12, 16, 10, 0), null));
+        Page<TaskResponseDTO> page = new PageImpl<>(list);
+
+        when(taskService.getAllTasks(isNull(), eq(from), eq(to), any(Pageable.class))).thenReturn(page);
+        mockMvc.perform(get("/api/tasks")
+                        .param("dueDateFrom", from.toString()).param("dueDateTo", to.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.content.length()").value(list.size()))
+                .andExpect(jsonPath("$.content[0].id").value(1L))
+                .andExpect(jsonPath("$.content[0].title").value("Задача 1"))
+                .andExpect(jsonPath("$.content[0].description").value("1-ая задача"))
+                .andExpect(jsonPath("$.content[0].dueDate").value("2026-12-18"))
+                .andExpect(jsonPath("$.content[0].status").value("NEW"))
+                .andExpect(jsonPath("$.content[0].overdue").value(false))
+                .andExpect(jsonPath("$.content[0].createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.content[0].completedAt").value(nullValue()));
+        verify(taskService).getAllTasks(isNull(), eq(from), eq(to), any(Pageable.class));
+    }
+
     @Test
     void shouldReturnBadRequestWhenStatusInvalid() throws Exception {
         mockMvc.perform(get("/api/tasks")
@@ -156,12 +198,11 @@ class TaskControllerTest {
         verifyNoInteractions(taskService);
     }
 
-    @Disabled
     @Test
     void shouldReturnTaskById() throws Exception {
         Long taskId = 1L;
         TaskResponseDTO responseDTO = new TaskResponseDTO(
-                taskId, "Задача", "Описание", LocalDate.now().plusDays(5), TaskStatus.COMPLETED);
+                1L, "Задача 1", "1-ая задача", LocalDate.of(2026, 12, 15), TaskStatus.NEW, false, LocalDateTime.of(2026, 12, 12, 10, 0), null);
 
         when(taskService.getTaskById(taskId)).thenReturn(responseDTO);
 
@@ -169,15 +210,27 @@ class TaskControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(taskId))
-                .andExpect(jsonPath("$.title").value("Задача"))
-                .andExpect(jsonPath("$.description").value("Описание"))
-                .andExpect(jsonPath("$.dueDate").value(LocalDate.now().plusDays(5).toString()))
-                .andExpect(jsonPath("$.status").value(TaskStatus.COMPLETED.name()));
-
+                .andExpect(jsonPath("$.title").value("Задача 1"))
+                .andExpect(jsonPath("$.description").value("1-ая задача"))
+                .andExpect(jsonPath("$.dueDate").value("2026-12-15"))
+                .andExpect(jsonPath("$.status").value("NEW"))
+                .andExpect(jsonPath("$.overdue").value(false))
+                .andExpect(jsonPath("$.createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.completedAt").value(nullValue()));
         verify(taskService).getTaskById(taskId);
     }
 
-    @Disabled
+    @Test
+    void shouldReturnBadRequestWhenIdIsNotPositive() throws Exception {
+        mockMvc.perform(get("/api/tasks/{id}", -1L))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").isNotEmpty())
+                .andExpect(jsonPath("$.timestamp").isNotEmpty());
+        verifyNoInteractions(taskService);
+    }
+
     @Test
     void shouldThrowTaskNotFoundExceptionWhenTaskNotExist() throws Exception {
         Long taskId = 999L;
@@ -192,7 +245,6 @@ class TaskControllerTest {
         verify(taskService).getTaskById(taskId);
     }
 
-    @Disabled
     @Test
     void shouldReturnBadRequestWhenArgumentIsInvalid() throws Exception {
         mockMvc.perform(get("/api/tasks/{id}", "abc"))
@@ -204,13 +256,13 @@ class TaskControllerTest {
         verifyNoInteractions(taskService);
     }
 
-    @Disabled
     @Test
     void shouldUpdateTask() throws Exception {
         Long taskId = 1L;
         LocalDate dueDate = LocalDate.now().plusDays(5);
         TaskRequestDTO requestDTO = new TaskRequestDTO("Задача", "описание", dueDate);
-        TaskResponseDTO responseDTO = new TaskResponseDTO(taskId, "Задача", "описание", dueDate, TaskStatus.NEW);
+        TaskResponseDTO responseDTO = new TaskResponseDTO(
+                1L, "Задача 1", "1-ая задача", LocalDate.of(2026, 12, 20), TaskStatus.NEW, false, LocalDateTime.of(2026, 12, 10, 10, 0), null);
 
         when(taskService.updateTask(taskId, requestDTO)).thenReturn(responseDTO);
 
@@ -219,15 +271,17 @@ class TaskControllerTest {
                         .content(objectMapper.writeValueAsString(requestDTO)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(taskId))
-                .andExpect(jsonPath("$.title").value("Задача"))
-                .andExpect(jsonPath("$.description").value("описание"))
-                .andExpect(jsonPath("$.dueDate").value(dueDate.toString()))
-                .andExpect(jsonPath("$.status").value(TaskStatus.NEW.name()));
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.title").value("Задача 1"))
+                .andExpect(jsonPath("$.description").value("1-ая задача"))
+                .andExpect(jsonPath("$.dueDate").value("2026-12-20"))
+                .andExpect(jsonPath("$.status").value("NEW"))
+                .andExpect(jsonPath("$.overdue").value(false))
+                .andExpect(jsonPath("$.createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.completedAt").value(nullValue()));
         verify(taskService).updateTask(taskId, requestDTO);
     }
 
-    @Disabled
     @ParameterizedTest
     @MethodSource("invalidTaskRequests")
     void shouldReturnAValidationErrorWhenUpdateTask(TaskRequestDTO invalidRequest, String expectedMessage) throws Exception {
@@ -242,7 +296,6 @@ class TaskControllerTest {
         verifyNoInteractions(taskService);
     }
 
-    @Disabled
     @Test
     void shouldThrowTaskNotFoundExceptionWhenUpdateTask() throws Exception {
         Long taskId = 99L;
@@ -262,7 +315,6 @@ class TaskControllerTest {
         verify(taskService).updateTask(taskId, requestDTO);
     }
 
-    @Disabled
     @Test
     void shouldThrowInvalidTaskExceptionWhenUpdateTask() throws Exception {
         Long taskId = 1L;
@@ -283,7 +335,47 @@ class TaskControllerTest {
         verify(taskService).updateTask(taskId, requestDTO);
     }
 
-    @Disabled
+    @Test
+    void shouldUpdateTaskStatus() throws Exception {
+        Long taskId = 1L;
+        TaskStatusUpdateDto updatedStatus = new TaskStatusUpdateDto(TaskStatus.ON_HOLD);
+        TaskResponseDTO responseDTO = new TaskResponseDTO(
+                1L, "Задача 1", "1-ая задача", LocalDate.of(2026, 12, 20), updatedStatus.status(), false, LocalDateTime.of(2026, 12, 10, 10, 0), null);
+        when(taskService.updateTaskStatus(taskId, updatedStatus.status())).thenReturn(responseDTO);
+
+        mockMvc.perform(patch("/api/tasks/{id}/status", taskId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updatedStatus)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.title").value("Задача 1"))
+                .andExpect(jsonPath("$.description").value("1-ая задача"))
+                .andExpect(jsonPath("$.dueDate").value("2026-12-20"))
+                .andExpect(jsonPath("$.status").value("ON_HOLD"))
+                .andExpect(jsonPath("$.overdue").value(false))
+                .andExpect(jsonPath("$.createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.completedAt").value(nullValue()));
+        verify(taskService).updateTaskStatus(taskId, updatedStatus.status());
+    }
+
+    @Test
+    void shouldThrowInvalidTaskStatusExceptionWhenUpdateTaskStatus() throws Exception {
+        Long taskId = 1L;
+        TaskStatusUpdateDto updatedStatus = new TaskStatusUpdateDto(TaskStatus.NEW);
+
+        when(taskService.updateTaskStatus(taskId, updatedStatus.status()))
+                .thenThrow(InvalidTaskStatusException.cannotTransition(TaskStatus.COMPLETED, TaskStatus.NEW));
+
+        mockMvc.perform(patch("/api/tasks/{id}/status", taskId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updatedStatus)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.message").value("Нельзя перевести задачу из статуса COMPLETED в NEW"));
+        verify(taskService).updateTaskStatus(taskId, updatedStatus.status());
+    }
+
     @Test
     void shouldDeleteTaskById() throws Exception {
         Long taskId = 1L;
@@ -292,7 +384,17 @@ class TaskControllerTest {
         verify(taskService).deleteTask(taskId);
     }
 
-    @Disabled
+    @Test
+    void shouldThrowInvalidTaskStatusExceptionWhenDeleteTask() throws Exception {
+        Long taskId = 1L;
+        doThrow(InvalidTaskStatusException.cannotDelete(TaskStatus.COMPLETED)).when(taskService).deleteTask(taskId);
+        mockMvc.perform(delete("/api/tasks/{id}", taskId))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.message").value("Нельзя удалить задачу в статусе COMPLETED"));
+        verify(taskService).deleteTask(taskId);
+    }
+
     @Test
     void shouldThrowTaskNotFoundExceptionWhenDeleteTask() throws Exception {
         Long taskId = 99L;
@@ -304,27 +406,5 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.message").value("Задача с id: " + taskId + " не найдена"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
         verify(taskService).deleteTask(taskId);
-    }
-
-    @Disabled
-    @Test
-    void shouldUpdateTaskStatus() throws Exception {
-        Long taskId = 1L;
-        TaskStatusUpdateDto updatedStatus = new TaskStatusUpdateDto(TaskStatus.ON_HOLD);
-        TaskResponseDTO responseDTO = new TaskResponseDTO(taskId, "Задача", "описание", LocalDate.now().plusDays(5), updatedStatus.status());
-
-        when(taskService.updateTaskStatus(taskId, updatedStatus.status())).thenReturn(responseDTO);
-
-        mockMvc.perform(patch("/api/tasks/{id}/status", taskId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updatedStatus)))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(taskId))
-                .andExpect(jsonPath("$.title").value("Задача"))
-                .andExpect(jsonPath("$.description").value("описание"))
-                .andExpect(jsonPath("$.dueDate").value(LocalDate.now().plusDays(5).toString()))
-                .andExpect(jsonPath("$.status").value(updatedStatus.status().name()));
-        verify(taskService.updateTaskStatus(taskId, updatedStatus.status()));
     }
 }

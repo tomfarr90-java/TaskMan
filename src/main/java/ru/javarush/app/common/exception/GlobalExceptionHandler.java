@@ -37,7 +37,9 @@ public class GlobalExceptionHandler {
     public ErrorResponseDto handlerMethodValidationException(HandlerMethodValidationException ex) {
         List<? extends MessageSourceResolvable> allErrors = ex.getAllErrors();
         String errorMessage = allErrors.stream()
-                .map(MessageSourceResolvable::getDefaultMessage)
+                .map(error -> error instanceof FieldError fieldError
+                        ? fieldError.getField() + ": " + fieldError.getDefaultMessage()
+                        : error.getDefaultMessage())
                 .collect(Collectors.joining("; "));
         return new ErrorResponseDto(HttpStatus.BAD_REQUEST.value(), errorMessage, LocalDateTime.now());
     }
