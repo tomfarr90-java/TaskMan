@@ -1,29 +1,107 @@
 package ru.javarush.app.security;
 
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
+import ru.javarush.app.user.User;
+
+import javax.crypto.SecretKey;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Function;
 
 @Service
 public class JwtService {
 
+    @Value("${spring.security.jwt.secret}")
+    private String jwtSecret;
+
+    @Value("${spring.security.jwt.access-expiration}")
+    private long accessExpiration;
+
+    @Value("${spring.security.jwt.refresh-expiration}")
+    private long refreshExpiration;
+
     public String generateAccessToken(UserDetails userDetails) {
-        return Jwts.builder()
-                .;
+            Map<String, Object> claims = new HashMap<>();
+            claims.put("type", "access");
+            claims.put("roles", userDetails.getAuthorities());
+            return buildToken(claims, userDetails, accessExpiration);
     }
 
-    public void generateRefreshToken(UserDetails userDetails) {
-
+    public String generateAccessToken(User user) {
+        return generateAccessToken(new SecurityUser(user));
     }
 
-    public void extractUsername(String token) {
-
+    public String generateRefreshToken(UserDetails userDetails) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("type", "refresh");
+        return buildToken(claims, userDetails, refreshExpiration);
     }
 
-    public void isAccessTokenValid(String token,UserDetails userDetails) {
-
+    public String generateRefreshToken(User user) {
+        return generateRefreshToken(new SecurityUser(user));
     }
 
-    public void isRefreshTokenValid(String token,UserDetails userDetails) {
+    public String extractUsername(String token) {
+        return extractClaim(token, Claims::getSubject);
+    }
 
+    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
+        Claims claims = extractAllClaims(token);
+        return claimsResolver.apply(claims);
+    }
+
+    private Claims extractAllClaims(String token) {
+        return Jwts
+                .parser()
+                .verifyWith(getSignInKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+    public boolean isAccessTokenValid(String token, UserDetails userDetails) {
+        final String username = extractUsername(token);
+        final String type = extractClaim(token, claims -> claims.get("type", String.class));
+        return username.equals(userDetails.getUsername())
+                && "access".equals(type)
+                && !isTokenExpired(token);
+    }
+
+    public boolean isRefreshTokenValid(String token, UserDetails userDetails) {
+        final String username = extractUsername(token);
+        final String type = extractClaim(token, claims -> claims.get("type", String.class));
+        return username.equals(userDetails.getUsername())
+                && "refresh".equals(type)
+                && !isTokenExpired(token);
+    }
+
+    private String buildToken(Map<String, Object> claims,
+                              UserDetails userDetails,
+                              long expirationMillis) {
+        long now = System.currentTimeMillis();
+        return Jwts
+                .builder()
+                .claims(claims)
+                .subject(userDetails.getUsername())
+                .issuedAt(new Date(now))
+                .expiration(new Date(now+expirationMillis))
+                .signWith(getSignInKey())
+                .compact();
+    }
+
+    private boolean isTokenExpired(String token) {
+        return extractClaim(token, Claims::getExpiration).before(new Date());
+    }
+
+    private SecretKey getSignInKey() {
+        byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
+        return Keys.hmacShaKeyFor(keyBytes);
     }
 }
